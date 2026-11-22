@@ -74,3 +74,8 @@ Copy rules: keep pages truthful and matching your Terms (friendly, public, non-s
 - **Customer profiles are admin-approved** (Admin -> Approvals) before partners can see them, and customers can opt out of discovery on `#/setup`.
 
 Safeguards on intros: only approved, available partners can swipe; the message is a server template (no free text, so no phone numbers or links); a daily cap (`INTRO_DAILY_CAP`, default 25); partners can't message again until the customer replies; customers can reply, block or report; only first name, age, city, bio and photos are shown to partners.
+
+## Account details & sign-up visibility
+
+- **Edit your details:** Account -> *Your details* lets people change name, date of birth (age), gender and city (`PATCH /api/auth/profile`; you must stay 18+, names/cities are screened, audit-logged by field name only). *Change email address* needs the current password and re-verifies the new address (`POST /api/auth/change-email`). Bio, photos and rates are edited in My profile (customers) or the dashboard (partners).
+- **Sign-up is always one tap away:** on mobile the top bar and bottom bar show **Sign up** for logged-out visitors, the home hero leads with *Create free account*, and the login and sign-up screens each have a full-width button to switch to the other.

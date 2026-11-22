@@ -7,7 +7,8 @@ from ..config import settings
 from ..db import get_db
 from ..mailer import send_email
 from ..models import User, PartnerProfile, CustomerProfile, AuthToken, Booking, utcnow
-from ..schemas import (RegisterIn, LoginIn, ForgotIn, ResetIn, TokenIn, ChangePasswordIn, DeleteAccountIn)
+from ..moderation import check_text
+from ..schemas import (RegisterIn, LoginIn, ForgotIn, ResetIn, TokenIn, ChangePasswordIn, DeleteAccountIn, ProfileUpdateIn, ChangeEmailIn)
 from ..security import (hash_password, verify_password, create_token, current_user, password_problem,
                         sha256, age_from, rate_limit)
 from ..services import user_json, audit
@@ -76,6 +77,51 @@ def login(x: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me")
 def me(u: User = Depends(current_user)):
     return user_json(u)
+
+
+@router.patch("/profile", dependencies=[Depends(rate_limit("editprofile", 20, 3600))])
+def update_profile(x: ProfileUpdateIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Edit your own account details: name, date of birth (age), gender, city. Email has its own endpoint."""
+    name, city = " ".join(x.name.split()), " ".join(x.city.split())
+    if len(name) < 2 or len(city) < 2:
+        raise HTTPException(400, "Name and city must be at least 2 characters")
+    if x.gender not in GENDERS:
+        raise HTTPException(400, "Invalid gender option")
+    if age_from(x.dob) < 18:
+        raise HTTPException(400, "You must be at least 18 years old to use Gimble")
+    if age_from(x.dob) > 100:
+        raise HTTPException(400, "Enter a valid date of birth")
+    for field in (name, city):
+        problem = check_text(field, "profile")
+        if problem:
+            raise HTTPException(400, problem)
+    changed = [k for k, old, new in (("name", u.name, name), ("dob", u.dob, x.dob), ("gender", u.gender, x.gender), ("city", u.city, city)) if old != new]
+    u.name, u.dob, u.gender, u.city = name, x.dob, x.gender, city
+    if changed:
+        audit(db, u.id, "account_edited", f"user:{u.id}", "changed: " + ", ".join(changed))   # field names only, never values
+    db.commit()
+    return {"message": "Details updated." if changed else "No changes to save.", "user": user_json(u)}
+
+
+@router.post("/change-email", dependencies=[Depends(rate_limit("changeemail", 5, 3600))])
+def change_email(x: ChangeEmailIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not verify_password(x.password, u.password_hash):
+        raise HTTPException(400, "Password is incorrect")
+    new = x.new_email.lower()
+    if new == u.email.lower():
+        raise HTTPException(400, "That is already your email address")
+    if db.query(User).filter(func.lower(User.email) == new, User.id != u.id).first():
+        raise HTTPException(409, "This email is already registered")
+    old = u.email
+    u.email, u.email_verified = new, False
+    link = _send_verify(db, u)
+    audit(db, u.id, "email_changed", f"user:{u.id}")
+    db.commit()
+    send_email(old, "Your Gimble email was changed", f"Hi {u.name},\n\nThe email on your Gimble account was changed to {new}. If this wasn't you, reset your password and contact support right away.")
+    out = {"message": "Email updated. Check your inbox to verify the new address.", "user": user_json(u)}
+    if not settings.is_production and not settings.SMTP_HOST:
+        out["dev_verify_link"] = link
+    return out
 
 
 @router.post("/verify-email")

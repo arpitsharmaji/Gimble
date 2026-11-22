@@ -205,3 +205,15 @@ class SwitchModeIn(BaseModel):
 class SwipeIn(BaseModel):
     customer_id: int
     direction: str       # left | right
+
+
+class ProfileUpdateIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    dob: date
+    gender: str = Field(default="", max_length=20)
+    city: str = Field(min_length=2, max_length=100)
+
+
+class ChangeEmailIn(BaseModel):
+    new_email: Email
+    password: str

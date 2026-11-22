@@ -528,3 +528,11 @@ html,body{overflow-x:clip}
 .ph-del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;cursor:pointer}
 .ph-add{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;border:2px dashed #4b4478;border-radius:12px;color:#b79cff;cursor:pointer;font-weight:700}
 .deck-top{margin-bottom:8px}.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+
+/* sign-up visibility (mobile + desktop) */
+.auth-switch{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.auth-switch span{color:#b9b0cc;font-size:14px}
+.btn.big.block{padding:14px 18px;font-size:16px;font-weight:700}
+.bottom-nav .bn-cta{flex:1.25;align-self:center;margin:0 4px;border:0;border-radius:14px;padding:12px 6px;background:linear-gradient(135deg,#8a5cff,#ff4fa0);color:#fff;font:800 14px/1.1 inherit;cursor:pointer;box-shadow:0 6px 18px rgba(138,92,255,.45)}
+@media(max-width:560px){.topbar .btn.sm{padding:8px 12px;font-size:13px}.brand span{font-size:1.05rem}}
+.card-form{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}

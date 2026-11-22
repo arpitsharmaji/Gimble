@@ -18,7 +18,8 @@ export function openAuth(mode = 'login', heading) {
       ${pwField('l-pw', 'password', 'current-password')}
       <button class="btn primary block" type="submit">Log in</button>
     </form>
-    <div class="row between small"><button class="link" data-action="auth-forgot">Forgot password?</button><button class="link" data-action="auth-register">Create an account</button></div>
+    <p class="small center"><button class="link" data-action="auth-forgot">Forgot password?</button></p>
+    <div class="auth-switch"><span>New to Gimble?</span><button type="button" class="btn primary block big" data-action="auth-register">Create a free account</button></div>
     ${state.meta && state.meta.demo_accounts ? raw(`<p class="notice">Demo accounts: <code>demo@gimble.local</code> (customer), <code>aanya@gimble.local</code> (partner) - password <code>DemoPass123!</code></p>`) : ''}`, { label: 'Log in' });
 }
 
@@ -42,7 +43,7 @@ function openRegister(heading) {
       <label class="check"><input type="checkbox" name="accept_terms" required> <span>I am 18 or older and agree to the <a href="#/terms" data-action="close-modal">Terms</a>, <a href="#/privacy" data-action="close-modal">Privacy Policy</a> and <a href="#/standards" data-action="close-modal">Community Standards</a>. I understand Gimble is for non-sexual, public companionship only.</span></label>
       <button class="btn primary block" type="submit">Create account</button>
     </form>
-    <p class="small center"><button class="link" data-action="auth-login">Already have an account? Log in</button></p>`, { label: 'Create account' });
+    <div class="auth-switch"><span>Already have an account?</span><button type="button" class="btn ghost block" data-action="auth-login">Log in</button></div>`, { label: 'Create account' });
 }
 
 function openForgot() {

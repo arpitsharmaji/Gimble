@@ -51,7 +51,8 @@ def modes_json(u: User) -> dict | None:
 
 def user_json(u: User) -> dict:
     return {"id": u.id, "name": u.name, "email": u.email, "age": age_from(u.dob), "city": u.city,
-            "gender": u.gender, "role": u.role, "email_verified": u.email_verified, "modes": modes_json(u)}
+            "gender": u.gender, "dob": u.dob.isoformat(), "role": u.role, "email_verified": u.email_verified,
+            "modes": modes_json(u)}
 
 
 def partner_json(p: PartnerProfile, own: bool = False) -> dict:

@@ -148,6 +148,20 @@ export async function accountPage(root) {
     ${me.role === 'customer' ? (mem && mem.active ? html`<section class="mem-card"><div><span class="badge">GIMBLE MEMBER</span><h2>${mem.plan === 'annual' ? 'Annual' : 'Monthly'} plan</h2><p>Active until <b>${fmtD(mem.expires_at)}</b> · ${left} day${left === 1 ? '' : 's'} left</p><div class="bar"><i style="width:${Math.min(100, Math.round(left / total * 100))}%"></i></div></div><button class="btn ghost" data-action="open-membership">Extend</button></section>`
       : html`<section class="mem-card off"><div><span class="badge">UNLOCK BOOKINGS</span><h2>Become a member</h2><p>Browsing is free. A membership lets you send booking requests.</p></div><button class="btn primary" data-action="open-membership">See plans</button></section>`) : ''}
     <div class="qlinks">${me.role === 'customer' ? html`<a href="#/saved"><span>💜</span>Saved</a><a href="#/setup"><span>🖼️</span>My profile</a>` : ''}${me.role !== 'admin' ? html`<a href="#/account" data-action="switch-mode"><span>⇄</span>Switch Hire / Get hired</a>` : ''}<a href="#/messages"><span>💬</span>Messages</a>${me.role === 'partner' ? html`<a href="#/dashboard"><span>🌟</span>Dashboard</a><a href="#/earnings"><span>💰</span>Earnings</a>` : ''}${me.role === 'admin' ? html`<a href="#/admin"><span>🛠️</span>Admin</a>` : ''}<a href="#/bookings"><span>📅</span>Bookings</a><a href="#/support"><span>💬</span>Support</a><a href="#/safety"><span>🛡️</span>Safety</a></div>
+    <h2 class="h2s">Your details</h2>
+    <form data-submit="edit-details" class="stack card-form">
+      <label class="lbl" for="ed-name">Full name</label><input class="field" id="ed-name" name="name" value="${me.name}" required minlength="2" maxlength="80" autocomplete="name">
+      <div class="grid2"><div><label class="lbl" for="ed-dob">Date of birth</label><input class="field" id="ed-dob" name="dob" type="date" value="${me.dob || ''}" required max="${adultCutoff()}"><small class="muted">Age: ${me.age}. You must be 18 or older.</small></div>
+      <div><label class="lbl" for="ed-gender">Gender</label><select class="field" id="ed-gender" name="gender">${[['', 'Prefer not to say'], ['female', 'Female'], ['male', 'Male'], ['non-binary', 'Non-binary'], ['other', 'Other']].map(([v, l]) => html`<option value="${v}" ${me.gender === v ? raw('selected') : ''}>${l}</option>`)}</select></div></div>
+      <label class="lbl" for="ed-city">City</label><input class="field" id="ed-city" name="city" value="${me.city}" required minlength="2" maxlength="100" autocomplete="address-level2">
+      <button class="btn primary" type="submit">Save details</button>
+      ${me.role === 'partner' ? html`<small class="muted">Your name and city show on your public partner profile. Edit your bio, photos and rates in the <a href="#/dashboard">dashboard</a>.</small>` : me.role === 'customer' ? html`<small class="muted">Edit your photos and bio in <a href="#/setup">My profile</a>.</small>` : ''}
+    </form>
+    <details class="faq"><summary>Change email address</summary><form data-submit="change-email" class="stack pad">
+      <p class="muted small">Current: ${me.email}. You'll need to verify the new address.</p>
+      <input class="field" name="new_email" type="email" placeholder="New email address" autocomplete="email" required>
+      <input class="field" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Update email</button></form></details>
     <h2 class="h2s">Security</h2><details class="faq"><summary>Change password</summary><form data-submit="chpw" class="stack pad"><input class="field" name="current_password" type="password" placeholder="Current password" autocomplete="current-password" required><input class="field" name="new_password" type="password" placeholder="New password (8+ chars, letters & numbers)" minlength="8" autocomplete="new-password" required><button class="btn primary" type="submit">Update password</button></form></details>
     <h2 class="h2s">Blocked users</h2>${blocks.length ? html`<div class="list">${blocks.map(b => html`<div class="item between"><span>${b.name}</span><button class="btn ghost sm" data-action="unblock" data-id="${b.user_id}">Unblock</button></div>`)}</div>` : html`<p class="muted small">You haven't blocked anyone.</p>`}
     <h2 class="h2s">Legal</h2><p class="small"><a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a> · <a href="#/standards">Community Standards</a> · <a href="#/refunds">Refunds</a> · <a href="#/faq">FAQ</a></p>
@@ -164,4 +178,19 @@ submits.del = async f => { await api('/auth/delete-account', { method: 'POST', b
 actions['reply-review'] = async el => {
   const r = await askText({ title: 'Reply publicly', label: 'Keep it friendly - your reply is shown on your profile.', required: true, confirm: 'Post reply' }); if (r === null) return;
   await api(`/reviews/${el.dataset.id}/reply`, { method: 'POST', body: { reply: r } }); toast('Reply posted.', 'ok'); dashboardPage($('#view'));
+};
+
+const adultCutoff = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d.toISOString().slice(0, 10); };
+submits['edit-details'] = async f => {
+  const r = await api('/auth/profile', { method: 'PATCH', body: { name: f.elements.name.value, dob: f.elements.dob.value, gender: f.elements.gender.value, city: f.elements.city.value } });
+  toast(r.message, 'ok');
+  await refreshMe();
+  await accountPage($('#view'));
+};
+submits['change-email'] = async f => {
+  const r = await api('/auth/change-email', { method: 'POST', body: { new_email: f.elements.new_email.value, password: f.elements.password.value } });
+  if (r.dev_verify_link) sessionStorage.setItem('dev_verify_link', r.dev_verify_link);
+  toast(r.message, 'ok');
+  await refreshMe();
+  await accountPage($('#view'));
 };
